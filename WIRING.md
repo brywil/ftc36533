@@ -98,7 +98,7 @@ the wrong port entirely):
 | `windmill` | **reversed** | `Shooter.WINDMILL_REVERSE` |
 | `left_drive`, `intake`, `launcher`, `left_intake_servo` | forward | — |
 
-The gate is a **positional** servo, not a CR servo: **resting/closed is `0.25`**
+The gate is a **positional** servo, not a CR servo: **resting/closed is `0.75`**
 (`Shooter.GATE_CLOSED_POSITION`) and **open is `1.0`** (`Shooter.GATE_OPEN_POSITION`).
 FTC servo positions are `0.0`..`1.0`.
 

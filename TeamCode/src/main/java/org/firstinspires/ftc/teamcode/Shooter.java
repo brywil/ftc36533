@@ -24,7 +24,7 @@ import java.util.Locale;
  * with an encoder, so -- unlike the rest of the robot -- this mechanism is CLOSED LOOP.
  * The windmill is a continuous-rotation servo; the gate is a positional servo.
  *
- * THE GATE. Open = 1.0, closed/resting = 0.25, as measured on this robot. It is closed
+ * THE GATE. Open = 1.0, closed/resting = 0.75, as measured on this robot. It is closed
  * at init and opens only for a FORWARD feed; zero or reverse leaves it closed. Every OpMode feeds
  * through setFeed(), so no caller can forget it. An auto that PULSES the windmill uses
  * {@link #holdGateOpen(boolean)} so the gate opens once for the whole feed instead of
@@ -62,13 +62,13 @@ public class Shooter {
     private static final boolean WINDMILL_REVERSE = true;   // goBILDA's kit reverses it
 
     /**
-     * Gate endpoints, measured on this robot: CLOSED/resting is 0.25, OPEN is 1.0.
+     * Gate endpoints, measured on this robot: CLOSED/resting is 0.75, OPEN is 1.0.
      * FTC servo positions are clamped to 0.0..1.0; a negative position is not usable.
-     * If it does not quite block when closed, lower the closed value; if it does not
+     * If it does not quite block when closed, adjust the closed value; if it does not
      * quite clear when open, adjust the open value.
      */
     public static final double GATE_OPEN_POSITION   = 1.0;
-    public static final double GATE_CLOSED_POSITION = 0.25;
+    public static final double GATE_CLOSED_POSITION = 0.75;
 
     /**
      * PIDF for the velocity loop. These are goBILDA's values from their BIOBUZZ
