@@ -49,7 +49,7 @@ public class ShooterCalibrateOpMode extends LinearOpMode {
     /** The fiducial pipeline you configured on the camera (0..9). */
     private static final int FIDUCIAL_PIPELINE = 1;
 
-    private static final double VEL_STEP_FINE = 25.0;
+    private static final double VEL_STEP_FINE = 10.0;
     private static final double VEL_STEP_COARSE = 100.0;
 
     @Override

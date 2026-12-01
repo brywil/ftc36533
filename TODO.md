@@ -158,9 +158,9 @@ the park.
 ## 9. The shooter speed is only measured straight-on
 
 The flywheel was replaced with a heavier one on 2026-11-18. `Shooter.RANGE_VELOCITY_TABLE`
-is a flat **1200** ticks/s measured straight-on -- fairly consistent, but not perfect, and
-only at one distance. Every auto's `LAUNCH_VELOCITY` plus
-`ShooterControls.DEFAULT_MANUAL_VELOCITY` is 1200 too. To turn this into a curve: measure a
+is a flat **1190** ticks/s measured straight-on (2026-11-30) -- fairly consistent, but not
+perfect, and only at one distance. Every auto's `LAUNCH_VELOCITY` plus
+`ShooterControls.DEFAULT_MANUAL_VELOCITY` is 1190 too. To turn this into a curve: measure a
 second distance in `2a`/`2b` (press dpad until the shots land, read `asked … ticks/s` off
 the launcher telemetry) and add a row to the table.
 

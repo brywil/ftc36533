@@ -84,11 +84,11 @@ public class Shooter {
      * Distance -> launcher speed, nearest first. Each pair is {distance in inches,
      * launcher velocity in ticks per second}.
      *
-     * FLAT 1200 SINCE 2026-11-18 -- MEASURED STRAIGHT-ON, NOT A FULL CURVE.
+     * FLAT 1190 SINCE 2026-11-30 -- MEASURED STRAIGHT-ON, NOT A FULL CURVE.
      * The flywheel was replaced with a heavier one, so the old rows (1350 at 48 in and
-     * 1450 at 76 in, measured 2026-11-02) no longer apply. 1200 was measured
-     * straight-on with the new wheel -- fairly consistent, but not perfect -- and is
-     * used at every distance until a second distance is measured.
+     * 1450 at 76 in, measured 2026-11-02) no longer apply. 1190 is the straight-on
+     * speed measured on the current wheel and is used at every distance until a second
+     * distance is measured.
      *
      * Two rows are deliberate even though the speed is the same: rangeToVelocity()
      * refuses to answer with fewer than MIN_POINTS rows. A flat table just means
@@ -106,8 +106,8 @@ public class Shooter {
      */
     public static final double[][] RANGE_VELOCITY_TABLE = {
             // { inches, ticks per second }
-            { 48.0, 1200.0 },   // straight-on shot, measured with the heavier flywheel
-            { 76.0, 1200.0 },   // not measured; same speed at the far distance for now
+            { 48.0, 1190.0 },   // straight-on shot, measured with the heavier flywheel
+            { 76.0, 1190.0 },   // not measured; same speed at the far distance for now
     };
 
     /** Fewer measured points than this and rangeToVelocity() refuses to answer. */

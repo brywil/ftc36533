@@ -35,11 +35,11 @@ public class ShooterControls {
      * TELEOP's base speed on a first run; after that the teleop loads the driver's last
      * saved value, so an already-saved speed still wins until the saved settings are
      * cleared or retuned with the dpad. Autonomous pins its own LAUNCH_VELOCITY, so this
-     * does not change an auto. 1200 is the straight-on speed measured for the heavier
-     * flywheel fitted 2026-11-18.
+     * does not change an auto. 1190 is the straight-on speed measured on 2026-11-30.
+     * The tune buttons move it in 10-tick steps.
      */
-    public static final double DEFAULT_MANUAL_VELOCITY = 1200.0;
-    public static final double MANUAL_STEP = 25.0;
+    public static final double DEFAULT_MANUAL_VELOCITY = 1190.0;
+    public static final double MANUAL_STEP = 10.0;
 
     /** Full-power forward feed. Autonomous and anything that does not lower it uses this. */
     public static final double FULL_FEED_POWER = 1.0;

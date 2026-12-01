@@ -52,7 +52,7 @@ import java.util.Locale;
  *
  * ---------------------------------------------------------------------------
  * THE SPEED IS ONE VALUE, NOT A CURVE -- MEASURED STRAIGHT-ON ONLY.
- * Shooter.RANGE_VELOCITY_TABLE holds a single speed, 1200 ticks/s since 2026-11-18,
+ * Shooter.RANGE_VELOCITY_TABLE holds a single speed, 1190 ticks/s since 2026-11-30,
  * measured straight-on with the heavier flywheel (fairly consistent, not perfect).
  * It is used flat at every distance, so the camera's range does not change the shot
  * yet. Find a speed for a second distance, add the row, and this becomes
