@@ -61,6 +61,13 @@ public class ShooterControls {
     private double forwardFeedPower = FULL_FEED_POWER;
 
     /**
+     * Fraction of the asked speed the wheel must reach before a feed may START.
+     * Default 0.9 (the match autos). TeleOp lowers it to 0.0 so the driver can shoot
+     * without the camera, using only the clean-launch floor MIN_LAUNCH_VELOCITY.
+     */
+    private double spinUpFraction = 0.9;
+
+    /**
      * Trim added to the table's AUTO speed, ticks/s. Lets the driver walk the speed up
      * or down WITHOUT leaving AUTO, so it works while a tag is in view -- which is
      * exactly when the table is in charge and the plain manual dpad was being ignored.
@@ -159,6 +166,18 @@ public class ShooterControls {
     /** True when the wheel is actually at speed (a measurement, not a timer). */
     public boolean isSpunUp() { return shooter.isSpunUp(); }
 
+    /** True when the wheel is fast enough to START a feed at this mode's threshold. */
+    public boolean isFeedReady() {
+        if (shooter.getCommandedVelocity() <= 0.0) return false;
+        return shooter.getVelocity() >= Math.max(Shooter.MIN_LAUNCH_VELOCITY,
+                shooter.getCommandedVelocity() * spinUpFraction);
+    }
+
+    /** 0.0 = only the clean-launch floor; 0.9 = within 10% of the asked speed. */
+    public void setSpinUpFraction(double fraction) {
+        spinUpFraction = Math.max(0.0, Math.min(1.0, fraction));
+    }
+
     public double getLastRangeIn() { return lastRangeIn; }
 
     // --- feed ---------------------------------------------------------------
@@ -194,7 +213,7 @@ public class ShooterControls {
             boolean running = feedPower > 0;
             boolean fastEnough = running
                     ? shooter.getVelocity() >= Shooter.MIN_LAUNCH_VELOCITY
-                    : isSpunUp();
+                    : isFeedReady();
             p = fastEnough ? forwardFeedPower : 0.0;
         }
         feedPower = p;
@@ -220,6 +239,6 @@ public class ShooterControls {
     public String feedState() {
         if (feedPower > 0) return "RUNNING";
         if (feedPower < 0) return "REVERSE";
-        return isSpunUp() ? "ready" : "held";
+        return isFeedReady() ? "ready" : "held";
     }
 }

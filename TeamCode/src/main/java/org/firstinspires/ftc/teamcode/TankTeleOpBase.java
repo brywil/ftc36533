@@ -142,6 +142,9 @@ public abstract class TankTeleOpBase extends LinearOpMode {
         ShooterControls shooter = new ShooterControls(new Shooter(hardwareMap));
         // Half-speed feed in TeleOp only; autonomous keeps full power.
         shooter.setForwardFeedPower(ShooterControls.TELEOP_FEED_POWER);
+        // The driver can shoot without the Limelight: in TeleOp the feed gate is the
+        // clean-launch floor (MIN_LAUNCH_VELOCITY), not 90% of the asked speed.
+        shooter.setSpinUpFraction(0.0);
         LimelightHiveTracker tracker =
                 new LimelightHiveTracker(hardwareMap, LIMELIGHT_NAME, FIDUCIAL_PIPELINE);
         AutoAim aim = new AutoAim();
@@ -159,8 +162,14 @@ public abstract class TankTeleOpBase extends LinearOpMode {
         // OpMode ends.
         SharedPreferences prefs = hardwareMap.appContext
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        shooter.setManualVelocity(prefs.getFloat(KEY_MANUAL_VELOCITY,
-                (float) shooter.getManualVelocity()));
+        float savedManual = prefs.getFloat(KEY_MANUAL_VELOCITY,
+                (float) shooter.getManualVelocity());
+        // A saved value below the clean-launch floor would make the no-tag path never
+        // spin up, which looks exactly like "it only shoots when the Limelight sees it".
+        if (savedManual < Shooter.MIN_LAUNCH_VELOCITY) {
+            savedManual = (float) ShooterControls.DEFAULT_MANUAL_VELOCITY;
+        }
+        shooter.setManualVelocity(savedManual);
         shooter.setAutoTrim(prefs.getFloat(KEY_AUTO_TRIM,
                 (float) shooter.getAutoTrimVelocity()));
 
@@ -328,7 +337,7 @@ public abstract class TankTeleOpBase extends LinearOpMode {
                     intakeMotor, intakeServos);
             telemetry.addData("launcher", "%s  asked %.0f  actual %.0f ticks/s  %s%s",
                     shooter.velocitySource(), shooter.getCommandedVelocity(),
-                    shooter.getVelocity(), shooter.isSpunUp() ? "READY" : "spinning up",
+                    shooter.getVelocity(), shooter.isFeedReady() ? "READY" : "spinning up",
                     useAuto ? String.format(Locale.US, "  trim %+.0f", shooter.getAutoTrimVelocity()) : "");
             telemetry.addData("battery", Double.isNaN(shooter.shooter().getBatteryVoltage())
                     ? "no sensor" : String.format(Locale.US, "%.1f V", shooter.shooter().getBatteryVoltage()));
