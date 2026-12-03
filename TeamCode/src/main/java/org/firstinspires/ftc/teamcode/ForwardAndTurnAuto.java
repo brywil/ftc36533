@@ -124,16 +124,15 @@ public class ForwardAndTurnAuto extends LinearOpMode {
 
     /**
      * Launcher wheel speed for the shot, in encoder ticks per second. This is the
-     * SAME kind of number the distance->speed table holds. 1190 is the shared auto
-     * launch speed, measured straight-on with the heavier flywheel (2026-11-30); tune
-     * in 10-tick steps and watch the shot, not the number.
+     * SAME kind of number the distance->speed table holds. 1200 is the shared auto
+     * launch speed; tune in 10-tick steps and watch the shot, not the number.
      *
      * WATCH OUT: this is a closed-loop target. If the wheel cannot actually reach it
      * (weak battery, or too high a value), the spin-up wait below times out and the
      * telemetry says "launcher at speed: NO" -- that means the speed is above what the
      * motor can hold, not that the code is broken.
      */
-    public static final double LAUNCH_VELOCITY = 1190.0;
+    public static final double LAUNCH_VELOCITY = 1200.0;
 
     /** Let the chassis stop rocking after the turn before feeding, so the shot is straight. */
     public static final long SETTLE_AFTER_TURN_MS = 500;

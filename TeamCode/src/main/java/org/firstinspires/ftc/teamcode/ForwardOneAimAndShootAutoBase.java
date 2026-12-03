@@ -51,11 +51,10 @@ import java.util.Locale;
  * mecanum practice bot would need its own version (and its own track width).
  *
  * ---------------------------------------------------------------------------
- * THE SPEED IS A SHORT CURVE -- THREE CLOSE-RANGE POINTS.
- * Shooter.RANGE_VELOCITY_TABLE holds 1190 at 48 in straight on, 1200 at the one-tile
- * diagonal (~54 in), and 1250 at the two-tile diagonal (~68 in), measured 2026-11-30
- * at 12-13 V. Beyond ~68 in it clamps to 1250, which is fine for this field. A shot
- * from farther out or a very different angle is still an experiment, not a score.
+ * THE SPEED IS FLAT 1200.
+ * Shooter.RANGE_VELOCITY_TABLE keeps the measured shooting ranges (48 in straight on,
+ * ~54 in one tile right, ~68 in two tiles right) but every row uses 1200 ticks/s, so
+ * the Limelight range no longer changes the shot. Beyond ~68 in it clamps to 1200.
  * ---------------------------------------------------------------------------
  *
  * SAFETY:

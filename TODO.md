@@ -155,17 +155,16 @@ the park.
 
 ---
 
-## 9. The shooter speed is measured only close-in
+## 9. The shooter speed is flat 1200 for autos
 
 The flywheel was replaced with a heavier one on 2026-11-18. `Shooter.RANGE_VELOCITY_TABLE`
-now has three points measured at 12-13 V on 2026-11-30: **1190** at 48 in straight on,
-**1200** at the one-tile-right diagonal (~54 in), and **1250** at the two-tile-right
-diagonal (~68 in). Beyond ~68 in the table clamps to 1250. Every auto's fixed
-`LAUNCH_VELOCITY` plus `ShooterControls.DEFAULT_MANUAL_VELOCITY` is 1190.
+keeps the three measured shooting ranges -- 48 in straight on, ~54 in one tile right,
+~68 in two tiles right -- but **every row is 1200 ticks/s**, and every auto's fixed
+`LAUNCH_VELOCITY` is 1200 too. Beyond ~68 in the table clamps to 1200.
 
-The field is currently too small to measure a 3-tile/far shot. When there is room, add a
-farther row (and a 3-tile point) to extend the curve; use `2a`/`2b`, press dpad until the
-shots land, and read `asked … ticks/s` off the launcher telemetry.
+The field is too small to measure a far shot right now. If a real curve is wanted later,
+use `2a`/`2b`, press dpad until the shots land, and read `asked … ticks/s` off the
+launcher telemetry. The teleop manual default is 1190 with 10-tick steps.
 
 Note the teleop restores the driver's last saved speed from SharedPreferences, so an
 already-run robot keeps its old saved value until it is cleared or tuned with the dpad.

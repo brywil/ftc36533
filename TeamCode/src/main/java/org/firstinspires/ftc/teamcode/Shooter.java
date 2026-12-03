@@ -84,12 +84,10 @@ public class Shooter {
      * Distance -> launcher speed, nearest first. Each pair is {distance in inches,
      * launcher velocity in ticks per second}.
      *
-     * THREE POINTS SINCE 2026-11-30, measured at 12-13 V on the current wheel.
-     * The straight-on spot is 48 in from the target; one tile (24 in) to the right is
-     * the diagonal range sqrt(48^2 + 24^2) = 53.7 in, and two tiles right is
-     * sqrt(48^2 + 48^2) = 67.9 in. Those are the x values -- Limelight RANGE in inches,
-     * not the lateral tile offset. Beyond ~68 in the table clamps to 1250, which is
-     * fine for this field; add a third-tile/far point when one is measured.
+     * FLAT 1200 FOR AUTONOMOUS since 2026-12-02. The range rows are the measured
+     * shooting positions -- 48 in straight on, 53.7 in one tile right (24 in lateral),
+     * 67.9 in two tiles right (48 in lateral) -- but every row uses 1200 ticks/s, so
+     * the Limelight range does not change the shot. Beyond ~68 in it clamps to 1200.
      *
      * RECORD THE BATTERY VOLTAGE with each point ("5. Shooter Calibrate" prints it as a
      * comment on every row). The wheel is closed loop, but it can only hold a speed
@@ -102,10 +100,10 @@ public class Shooter {
      * spun up, so the windmill never opens and there are no shots at all.
      */
     public static final double[][] RANGE_VELOCITY_TABLE = {
-            // { Limelight range in inches, ticks per second }, measured at 12-13 V
-            { 48.0, 1190.0 },   // straight on
+            // { Limelight range in inches, ticks per second }, all rows at 1200
+            { 48.0, 1200.0 },   // straight on
             { 53.7, 1200.0 },   // 1 tile right (24 in lateral)
-            { 67.9, 1250.0 },   // 2 tiles right (48 in lateral)
+            { 67.9, 1200.0 },   // 2 tiles right (48 in lateral)
     };
 
     /** Fewer measured points than this and rangeToVelocity() refuses to answer. */
