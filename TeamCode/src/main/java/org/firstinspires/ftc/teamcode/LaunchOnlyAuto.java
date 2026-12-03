@@ -33,10 +33,10 @@ public class LaunchOnlyAuto extends LinearOpMode {
 
     /**
      * Launcher wheel speed for the shot, in encoder ticks per second. Matches
-     * ForwardAndTurnAuto's value so the two autos shoot the same: 1200. Tune by
+     * ForwardAndTurnAuto's value so the two autos shoot the same: 1190. Tune by
      * watching the ball, not the number.
      */
-    public static final double LAUNCH_VELOCITY = 1200.0;
+    public static final double LAUNCH_VELOCITY = 1190.0;
 
     /**
      * Wait at most this long for the wheel to report at-speed before feeding anyway.

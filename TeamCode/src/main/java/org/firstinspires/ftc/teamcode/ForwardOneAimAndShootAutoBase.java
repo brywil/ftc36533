@@ -51,10 +51,10 @@ import java.util.Locale;
  * mecanum practice bot would need its own version (and its own track width).
  *
  * ---------------------------------------------------------------------------
- * THE SPEED IS FLAT 1200.
+ * THE SPEED IS FLAT 1190.
  * Shooter.RANGE_VELOCITY_TABLE keeps the measured shooting ranges (48 in straight on,
- * ~54 in one tile right, ~68 in two tiles right) but every row uses 1200 ticks/s, so
- * the Limelight range no longer changes the shot. Beyond ~68 in it clamps to 1200.
+ * ~54 in one tile right, ~68 in two tiles right) but every row uses 1190 ticks/s, so
+ * the Limelight range no longer changes the shot. Beyond ~68 in it clamps to 1190.
  * ---------------------------------------------------------------------------
  *
  * SAFETY:

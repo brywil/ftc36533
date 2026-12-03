@@ -99,7 +99,7 @@ public abstract class HiveHighShootDriveAutoBase extends LinearOpMode {
 
     // --- Shooting -------------------------------------------------------------
 
-    public static final double LAUNCH_VELOCITY = 1200.0;
+    public static final double LAUNCH_VELOCITY = 1190.0;
     public static final long FEED_DURATION_MS = 5000;
     public static final double FEED_INTAKE_POWER = 1.0;
 

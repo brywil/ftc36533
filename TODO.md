@@ -155,12 +155,12 @@ the park.
 
 ---
 
-## 9. The shooter speed is flat 1200 for autos
+## 9. The shooter speed is flat 1190 for autos
 
 The flywheel was replaced with a heavier one on 2026-11-18. `Shooter.RANGE_VELOCITY_TABLE`
 keeps the three measured shooting ranges -- 48 in straight on, ~54 in one tile right,
-~68 in two tiles right -- but **every row is 1200 ticks/s**, and every auto's fixed
-`LAUNCH_VELOCITY` is 1200 too. Beyond ~68 in the table clamps to 1200.
+~68 in two tiles right -- but **every row is 1190 ticks/s**, and every auto's fixed
+`LAUNCH_VELOCITY` is 1190 too. Beyond ~68 in the table clamps to 1190.
 
 The field is too small to measure a far shot right now. If a real curve is wanted later,
 use `2a`/`2b`, press dpad until the shots land, and read `asked … ticks/s` off the
