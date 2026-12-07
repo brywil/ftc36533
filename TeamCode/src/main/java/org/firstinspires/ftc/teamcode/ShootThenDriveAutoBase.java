@@ -243,6 +243,8 @@ public abstract class ShootThenDriveAutoBase extends LinearOpMode {
         long spinBegin = System.currentTimeMillis();
         boolean ready = false;
         while (opModeIsActive()) {
+            shooter.tuneManualFromGamepad(gamepad1);
+            shooter.update(null);
             ready = shooter.isSpunUp();
             long waited = System.currentTimeMillis() - spinBegin;
             telemetry.addData("spinning up launcher",
@@ -267,6 +269,8 @@ public abstract class ShootThenDriveAutoBase extends LinearOpMode {
         long settleBegin = System.currentTimeMillis();
         while (opModeIsActive()
                 && System.currentTimeMillis() - settleBegin < SETTLE_AFTER_SPINUP_MS) {
+            shooter.tuneManualFromGamepad(gamepad1);
+            shooter.update(null);
             long waited = System.currentTimeMillis() - settleBegin;
             telemetry.addData("settling before feed", "%d / %d ms",
                     waited, SETTLE_AFTER_SPINUP_MS);
@@ -302,6 +306,8 @@ public abstract class ShootThenDriveAutoBase extends LinearOpMode {
         shooter.shooter().setFeed(1.0);
 
         while (opModeIsActive()) {
+            shooter.tuneManualFromGamepad(gamepad1);
+            shooter.update(null);
             long now = System.currentTimeMillis();
             long fed = now - feedBegin;
             if (fed >= FEED_MAX_MS) break;

@@ -172,6 +172,8 @@ public abstract class HiveHighShootDriveAutoBase extends LinearOpMode {
             long feedBegin = System.currentTimeMillis();
             while (opModeIsActive()
                     && System.currentTimeMillis() - feedBegin < FEED_DURATION_MS) {
+                shooter.tuneManualFromGamepad(gamepad1);
+                shooter.update(null);
                 telemetry.addData("feeding (intake + indexer)", "%d / %d ms",
                         (int) (System.currentTimeMillis() - feedBegin), FEED_DURATION_MS);
                 telemetry.addData("  wheel", "%.0f / %.0f ticks/s",
@@ -268,6 +270,8 @@ public abstract class HiveHighShootDriveAutoBase extends LinearOpMode {
         boolean sawAny = false;
 
         while (opModeIsActive()) {
+            shooter.tuneManualFromGamepad(gamepad1);
+            shooter.update(null);
             long now = System.currentTimeMillis();
             long elapsed = now - begin;
 

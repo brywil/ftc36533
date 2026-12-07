@@ -423,6 +423,10 @@ public abstract class ForwardOneAimAndShootAutoBase extends LinearOpMode {
         while (opModeIsActive()) {
             long now = System.currentTimeMillis();
 
+            // Dpad trims the AUTO/table speed by 10 ticks/s, same as TeleOp. The
+            // telemetry shows the effective speed, so the value can be pasted back.
+            shooter.tuneAutoFromGamepad(gamepad1);
+
             // Aim at the centre of the UP CELL of our HIVE, whichever end that is.
             // HiveAim corrects every visible member by its known offset on the sticker,
             // so a single tag is enough and two tags agree instead of pulling toward
@@ -592,10 +596,10 @@ public abstract class ForwardOneAimAndShootAutoBase extends LinearOpMode {
                     lastTagSeen == null ? "" : "   last: " + lastTagSeen);
             telemetry.addData("range", rangeIn == null
                     ? "no reading" : String.format(Locale.US, "%.1f in", rangeIn));
-            telemetry.addData("wheel", "%s  asked %.0f  actual %.0f ticks/s  %s  droop %+.0f",
+            telemetry.addData("wheel", "%s  asked %.0f  actual %.0f ticks/s  %s  droop %+.0f  trim %+.0f",
                     shooter.velocitySource(), shooter.getCommandedVelocity(),
                     shooter.getVelocity(), shooter.isSpunUp() ? "READY" : "spinning up",
-                    shooter.shooter().getDroopOffset());
+                    shooter.shooter().getDroopOffset(), shooter.getAutoTrimVelocity());
             telemetry.addData("feed", shooter.feedState());
             telemetry.addLine();
             telemetry.addLine("If it turns AWAY from the tag, flip AutoAim.TURN_SIGN.");

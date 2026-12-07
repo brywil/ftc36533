@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.robotcore.hardware.Gamepad;
+
 /**
  * The shooter's state machine, separate from any one OpMode's button layout.
  *
@@ -121,6 +123,24 @@ public class ShooterControls {
     public void nudgeManualVelocity(double delta) {
         manualVelocity = Math.max(0.0, manualVelocity + delta);
     }
+
+    /** Dpad up/down trims the MANUAL speed by MANUAL_STEP. Call once per loop. */
+    public void tuneManualFromGamepad(Gamepad gamepad) {
+        if (gamepad.dpad_up && !tuneUpPrev) nudgeManualVelocity(MANUAL_STEP);
+        if (gamepad.dpad_down && !tuneDownPrev) nudgeManualVelocity(-MANUAL_STEP);
+        tuneUpPrev = gamepad.dpad_up;
+        tuneDownPrev = gamepad.dpad_down;
+    }
+
+    /** Dpad up/down trims the AUTO/table speed by MANUAL_STEP. Call once per loop. */
+    public void tuneAutoFromGamepad(Gamepad gamepad) {
+        if (gamepad.dpad_up && !tuneUpPrev) nudgeAutoTrim(MANUAL_STEP);
+        if (gamepad.dpad_down && !tuneDownPrev) nudgeAutoTrim(-MANUAL_STEP);
+        tuneUpPrev = gamepad.dpad_up;
+        tuneDownPrev = gamepad.dpad_down;
+    }
+
+    private boolean tuneUpPrev = false, tuneDownPrev = false;
 
     /**
      * Trim the AUTO (table) speed by delta ticks/s, without leaving AUTO. This is how
