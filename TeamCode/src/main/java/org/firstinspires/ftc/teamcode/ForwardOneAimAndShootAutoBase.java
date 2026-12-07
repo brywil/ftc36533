@@ -592,9 +592,10 @@ public abstract class ForwardOneAimAndShootAutoBase extends LinearOpMode {
                     lastTagSeen == null ? "" : "   last: " + lastTagSeen);
             telemetry.addData("range", rangeIn == null
                     ? "no reading" : String.format(Locale.US, "%.1f in", rangeIn));
-            telemetry.addData("wheel", "%s  asked %.0f  actual %.0f ticks/s  %s",
+            telemetry.addData("wheel", "%s  asked %.0f  actual %.0f ticks/s  %s  droop %+.0f",
                     shooter.velocitySource(), shooter.getCommandedVelocity(),
-                    shooter.getVelocity(), shooter.isSpunUp() ? "READY" : "spinning up");
+                    shooter.getVelocity(), shooter.isSpunUp() ? "READY" : "spinning up",
+                    shooter.shooter().getDroopOffset());
             telemetry.addData("feed", shooter.feedState());
             telemetry.addLine();
             telemetry.addLine("If it turns AWAY from the tag, flip AutoAim.TURN_SIGN.");

@@ -322,6 +322,11 @@ recovers SLOWER, so the response of the loop needs re-measuring against inertia 
 not exist when the numbers were written. The symptom that started this item: `actual`
 sagging below `asked` as the battery ran down.
 
+**Update 2026-12-07: Option B is implemented.** `Shooter.setVelocity()` now adds a
+capped outer trim to the speed target: 1.5% of the asked speed every 500 ms, max
+±100 ticks/s, reset when the base speed changes or the launcher stops. Telemetry shows
+`droop +xx`. It still needs the tired-pack validation below before this item is deleted.
+
 **FIRST, for one session, tell the two droop causes apart. Only one is tuning:**
 
 | what the telemetry shows | what it is | what fixes it |

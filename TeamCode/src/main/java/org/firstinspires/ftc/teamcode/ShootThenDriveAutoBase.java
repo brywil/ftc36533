@@ -270,9 +270,10 @@ public abstract class ShootThenDriveAutoBase extends LinearOpMode {
             long waited = System.currentTimeMillis() - settleBegin;
             telemetry.addData("settling before feed", "%d / %d ms",
                     waited, SETTLE_AFTER_SPINUP_MS);
-            telemetry.addData("  launcher", "asked %.0f  actual %.0f ticks/s  power %+.2f",
+            telemetry.addData("  launcher", "asked %.0f  actual %.0f ticks/s  power %+.2f  droop %+.0f",
                     shooter.getCommandedVelocity(), shooter.getVelocity(),
-                    shooter.shooter().getLauncherPower());
+                    shooter.shooter().getLauncherPower(),
+                    shooter.shooter().getDroopOffset());
             telemetry.update();
             log.row(waited, "settle", "", num(shooter.getCommandedVelocity()),
                     num(shooter.getVelocity()),
@@ -351,8 +352,9 @@ public abstract class ShootThenDriveAutoBase extends LinearOpMode {
             telemetry.addData("feed phase", "%d / %d ms  %s  gate %s  (intake on)",
                     fed, FEED_MAX_MS, state,
                     shooter.shooter().isGateOpen() ? "OPEN" : "closed");
-            telemetry.addData("  launcher", "asked %.0f  actual %.0f ticks/s  power %+.2f  %s",
+            telemetry.addData("  launcher", "asked %.0f  actual %.0f ticks/s  power %+.2f  droop %+.0f  %s",
                     asked, actual, shooter.shooter().getLauncherPower(),
+                    shooter.shooter().getDroopOffset(),
                     shooter.isSpunUp() ? "READY" : "SLOW");
             if (asked > 0 && actual < asked * 0.90
                     && shooter.shooter().getLauncherPower() > 0.95) {

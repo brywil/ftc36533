@@ -335,10 +335,11 @@ public abstract class TankTeleOpBase extends LinearOpMode {
                     forwardCommand, turnCommand, aimDriving ? "  (aim)" : "");
             telemetry.addData("intake", "motor %+.0f  servos %+.0f",
                     intakeMotor, intakeServos);
-            telemetry.addData("launcher", "%s  asked %.0f  actual %.0f ticks/s  %s%s",
+            telemetry.addData("launcher", "%s  asked %.0f  actual %.0f ticks/s  %s%s  droop %+.0f",
                     shooter.velocitySource(), shooter.getCommandedVelocity(),
                     shooter.getVelocity(), shooter.isFeedReady() ? "READY" : "spinning up",
-                    useAuto ? String.format(Locale.US, "  trim %+.0f", shooter.getAutoTrimVelocity()) : "");
+                    useAuto ? String.format(Locale.US, "  trim %+.0f", shooter.getAutoTrimVelocity()) : "",
+                    shooter.shooter().getDroopOffset());
             telemetry.addData("battery", Double.isNaN(shooter.shooter().getBatteryVoltage())
                     ? "no sensor" : String.format(Locale.US, "%.1f V", shooter.shooter().getBatteryVoltage()));
             if (!Double.isNaN(shooter.getLastRangeIn())) {

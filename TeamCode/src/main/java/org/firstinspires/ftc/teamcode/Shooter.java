@@ -135,6 +135,24 @@ public class Shooter {
     // than a timer: has the wheel actually reached (most of) the target?
     private double commandedVelocity = 0.0;
 
+    /**
+     * Outer droop trim. The motor's own velocity loop adjusts power, but with PIDF_I=0
+     * it can settle below the asked speed on a tired pack. Every DROOP_INTERVAL_MS,
+     * compare actual with the BASE target and add a small, capped offset to the speed
+     * the launcher is asked to hold -- which makes the velocity loop apply more power.
+     * It is reset whenever the base target changes or the launcher stops.
+     */
+    private double baseVelocity = 0.0;
+    private double droopOffset = 0.0;
+    private long lastDroopMs = 0L;
+    private boolean droopEngaged = false;
+
+    private static final long DROOP_INTERVAL_MS = 500;
+    private static final double DROOP_STEP_FRACTION = 0.015;  // 1.5% of asked per step
+    private static final double DROOP_MAX = 100.0;            // ticks/s
+    private static final double DROOP_DEADBAND = 10.0;        // ticks/s
+    private static final double DROOP_ENGAGE_FRACTION = 0.80; // only after it is near speed
+
     public Shooter(HardwareMap hardwareMap) {
         // The launcher is a DcMotorEx because we need setVelocity/getVelocity, which
         // plain DcMotor does not have. tryGet returns null if it is missing or is
@@ -223,9 +241,44 @@ public class Shooter {
      * reverse request would make that control silently do nothing.
      */
     public void setVelocity(double ticksPerSecond) {
+        // A new base target resets the trim: a stale correction belongs to the old shot.
+        if (Math.abs(ticksPerSecond - baseVelocity) > 1.0) {
+            baseVelocity = ticksPerSecond;
+            droopOffset = 0.0;
+            droopEngaged = false;
+            lastDroopMs = 0L;
+        }
         commandedVelocity = ticksPerSecond;
-        if (launcher != null) launcher.setVelocity(commandedVelocity);
+        if (launcher == null) return;
+
+        if (ticksPerSecond <= 0.0) {
+            droopOffset = 0.0;
+            droopEngaged = false;
+            launcher.setVelocity(ticksPerSecond);
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        double actual = getVelocity();
+        if (!droopEngaged && actual >= ticksPerSecond * DROOP_ENGAGE_FRACTION) {
+            droopEngaged = true;
+            lastDroopMs = now;
+        }
+        if (droopEngaged && now - lastDroopMs >= DROOP_INTERVAL_MS) {
+            if (actual < ticksPerSecond - DROOP_DEADBAND) {
+                droopOffset = Math.min(DROOP_MAX,
+                        droopOffset + ticksPerSecond * DROOP_STEP_FRACTION);
+            } else if (actual > ticksPerSecond + DROOP_DEADBAND) {
+                droopOffset = Math.max(-DROOP_MAX,
+                        droopOffset - ticksPerSecond * DROOP_STEP_FRACTION);
+            }
+            lastDroopMs = now;
+        }
+        launcher.setVelocity(ticksPerSecond + droopOffset);
     }
+
+    /** The current outer droop trim, ticks/s. Base target stays getCommandedVelocity(). */
+    public double getDroopOffset() { return droopOffset; }
 
     public void stopLauncher() { setVelocity(0); }
 
