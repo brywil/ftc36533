@@ -148,8 +148,8 @@ public class Shooter {
     private boolean droopEngaged = false;
 
     private static final long DROOP_INTERVAL_MS = 100;
-    // 0.5% of asked every 100 ms (~5%/s) follows battery sag without slamming the cap.
-    private static final double DROOP_STEP_FRACTION = 0.005;
+    // 0.25% of asked every 100 ms (~2.5%/s) follows battery sag without slamming the cap.
+    private static final double DROOP_STEP_FRACTION = 0.0025;
     private static final double DROOP_MAX = 100.0;            // ticks/s
     private static final double DROOP_DEADBAND = 10.0;        // ticks/s
     private static final double DROOP_ENGAGE_FRACTION = 0.80; // only after it is near speed
@@ -265,7 +265,10 @@ public class Shooter {
             droopEngaged = true;
             lastDroopMs = now;
         }
-        if (droopEngaged && now - lastDroopMs >= DROOP_INTERVAL_MS) {
+        // While the windmill is feeding, HOLD the trim learned during spin-up. A ball
+        // hitting the wheel causes a brief dip; chasing that dip ratchets the trim up
+        // and over-speeds the later shots in a burst. Resume adjusting when feed stops.
+        if (droopEngaged && !feedForward && now - lastDroopMs >= DROOP_INTERVAL_MS) {
             if (actual < ticksPerSecond - DROOP_DEADBAND) {
                 droopOffset = Math.min(DROOP_MAX,
                         droopOffset + ticksPerSecond * DROOP_STEP_FRACTION);

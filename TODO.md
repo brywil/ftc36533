@@ -323,9 +323,11 @@ not exist when the numbers were written. The symptom that started this item: `ac
 sagging below `asked` as the battery ran down.
 
 **Update 2026-12-07: Option B is implemented.** `Shooter.setVelocity()` now adds a
-capped outer trim to the speed target: 0.5% of the asked speed every 100 ms, max
-±100 ticks/s, reset when the base speed changes or the launcher stops. Telemetry shows
-`droop +xx`. It still needs the tired-pack validation below before this item is deleted.
+capped outer trim to the speed target: 0.25% of the asked speed every 100 ms, max
+±100 ticks/s, reset when the base speed changes or the launcher stops. The trim is
+FROZEN while the windmill is feeding, so a ball's brief dip cannot ratchet it up and
+over-speed the later shots. Telemetry shows `droop +xx`. It still needs the tired-pack
+validation below before this item is deleted.
 
 **FIRST, for one session, tell the two droop causes apart. Only one is tuning:**
 
