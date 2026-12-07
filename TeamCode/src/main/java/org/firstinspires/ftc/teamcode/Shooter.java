@@ -147,8 +147,9 @@ public class Shooter {
     private long lastDroopMs = 0L;
     private boolean droopEngaged = false;
 
-    private static final long DROOP_INTERVAL_MS = 500;
-    private static final double DROOP_STEP_FRACTION = 0.015;  // 1.5% of asked per step
+    private static final long DROOP_INTERVAL_MS = 100;
+    // 0.5% of asked every 100 ms (~5%/s) follows battery sag without slamming the cap.
+    private static final double DROOP_STEP_FRACTION = 0.005;
     private static final double DROOP_MAX = 100.0;            // ticks/s
     private static final double DROOP_DEADBAND = 10.0;        // ticks/s
     private static final double DROOP_ENGAGE_FRACTION = 0.80; // only after it is near speed
