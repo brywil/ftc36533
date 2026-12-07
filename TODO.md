@@ -329,6 +329,11 @@ FROZEN while the windmill is feeding, so a ball's brief dip cannot ratchet it up
 over-speed the later shots. Telemetry shows `droop +xx`. It still needs the tired-pack
 validation below before this item is deleted.
 
+**Update 2026-12-07: feed recovery.** `ShooterControls.requestFeed` now pauses the
+windmill after a ball until the wheel is back at 98% of asked (resumes after 1.5 s if it
+cannot get there), and TeleOp starts a feed only at 90% of asked again. This stops the
+next ball being fed into a wheel that is still recovering from the last one.
+
 **FIRST, for one session, tell the two droop causes apart. Only one is tuning:**
 
 | what the telemetry shows | what it is | what fixes it |

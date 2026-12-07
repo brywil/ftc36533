@@ -142,9 +142,9 @@ public abstract class TankTeleOpBase extends LinearOpMode {
         ShooterControls shooter = new ShooterControls(new Shooter(hardwareMap));
         // Half-speed feed in TeleOp only; autonomous keeps full power.
         shooter.setForwardFeedPower(ShooterControls.TELEOP_FEED_POWER);
-        // The driver can shoot without the Limelight: in TeleOp the feed gate is the
-        // clean-launch floor (MIN_LAUNCH_VELOCITY), not 90% of the asked speed.
-        shooter.setSpinUpFraction(0.0);
+        // Wait until the wheel is near the asked speed before feeding. The Limelight is
+        // not required; a saved manual speed that is too low is replaced below.
+        shooter.setSpinUpFraction(0.9);
         LimelightHiveTracker tracker =
                 new LimelightHiveTracker(hardwareMap, LIMELIGHT_NAME, FIDUCIAL_PIPELINE);
         AutoAim aim = new AutoAim();

@@ -62,10 +62,20 @@ public class ShooterControls {
 
     /**
      * Fraction of the asked speed the wheel must reach before a feed may START.
-     * Default 0.9 (the match autos). TeleOp lowers it to 0.0 so the driver can shoot
-     * without the camera, using only the clean-launch floor MIN_LAUNCH_VELOCITY.
+     * Default 0.9 (the match autos and TeleOp).
      */
     private double spinUpFraction = 0.9;
+
+    /**
+     * Feed recovery: after a ball drops the wheel, stop the windmill until the wheel is
+     * back near the asked speed. Feeding the next ball into a recovering heavy wheel is
+     * what makes later shots slow/inconsistent.
+     */
+    private static final double FEED_RECOVER_FRACTION = 0.95;
+    private static final double FEED_READY_FRACTION = 0.98;
+    private static final long FEED_RECOVER_MAX_MS = 1500;
+    private boolean recovering = false;
+    private long recoverStartMs = 0L;
 
     /**
      * Trim added to the table's AUTO speed, ticks/s. Lets the driver walk the speed up
@@ -195,26 +205,49 @@ public class ShooterControls {
     public double getForwardFeedPower() { return forwardFeedPower; }
 
     /**
-     * Request a feed. Forward only STARTS on a wheel that is measured up to speed, so
-     * a cold wheel never gets a ball; reverse (clearing a jam) always works.
+     * Request a feed. Forward only STARTS on a wheel that is measured near the asked
+     * speed, so a cold wheel never gets a ball; reverse (clearing a jam) always works.
      *
-     * ONCE STARTED, KEEP GOING -- until the wheel collapses below MIN_LAUNCH_VELOCITY.
-     * Pushing a ball in always slows the wheel for a moment, and shutting the feed on
-     * that dip made the windmill stutter: ball in, wheel drops under the spin-up line,
-     * feed shuts, wheel speeds back up, feed opens, next ball -- a cycle about once a
-     * second, which looks like the windmill twitching and the wheel changing speed.
-     * The power already sent (feedPower) is what tells us a feed is under way.
+     * AFTER EACH BALL, PAUSE AND LET THE WHEEL RECOVER. A ball always drops the wheel;
+     * the old "keep feeding until it falls to MIN_LAUNCH_VELOCITY" rule fed the next
+     * ball into a wheel that was still recovering, which is what made the later shots
+     * slow and inconsistent -- especially with the weighted flywheel. Stop the windmill
+     * when the wheel falls below 95% of asked, and resume at 98% (or after 1.5 s, so a
+     * genuinely weak pack still feeds rather than stalling forever).
      */
     public void requestFeed(boolean feed, boolean reverse) {
         double p = 0.0;
         if (reverse) {
+            recovering = false;
             p = -1.0;   // reverse wins over a feed: that is what a jam deserves
         } else if (feed) {
+            double asked = shooter.getCommandedVelocity();
+            double actual = shooter.getVelocity();
             boolean running = feedPower > 0;
-            boolean fastEnough = running
-                    ? shooter.getVelocity() >= Shooter.MIN_LAUNCH_VELOCITY
-                    : isFeedReady();
-            p = fastEnough ? forwardFeedPower : 0.0;
+
+            if (running) {
+                if (actual < asked * FEED_RECOVER_FRACTION && !recovering) {
+                    recovering = true;
+                    recoverStartMs = System.currentTimeMillis();
+                } else if (recovering && actual >= asked * FEED_READY_FRACTION) {
+                    recovering = false;
+                }
+                if (recovering
+                        && System.currentTimeMillis() - recoverStartMs >= FEED_RECOVER_MAX_MS) {
+                    recovering = false;
+                }
+                p = recovering ? 0.0 : forwardFeedPower;
+            } else if (recovering) {
+                if (actual >= asked * FEED_READY_FRACTION
+                        || System.currentTimeMillis() - recoverStartMs >= FEED_RECOVER_MAX_MS) {
+                    recovering = false;
+                    p = isFeedReady() ? forwardFeedPower : 0.0;
+                }
+            } else {
+                p = isFeedReady() ? forwardFeedPower : 0.0;
+            }
+        } else {
+            recovering = false;
         }
         feedPower = p;
         shooter.setFeed(p);
@@ -239,6 +272,7 @@ public class ShooterControls {
     public String feedState() {
         if (feedPower > 0) return "RUNNING";
         if (feedPower < 0) return "REVERSE";
+        if (recovering) return "recovering";
         return isFeedReady() ? "ready" : "held";
     }
 }
