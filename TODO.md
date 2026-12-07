@@ -4,8 +4,7 @@ Things the robot or the code needs. Items 1–6 come from a code review on 2026-
 items 7–9 were added on 2026-10-19 by the work that split TeleOp and Autonomous by
 alliance, added the park, and put the Control Hub's IMU into the auto; item 10 was added
 on 2026-11-19 from the Limelight camera-calibration work, and item 11 on 2026-11-23 from
-field experience with the shoot-then-drive autos; item 12 on 2026-11-24 after the flywheel
-was weighted and a speed droop was noticed on a run-down battery. **These are for the
+field experience with the shoot-then-drive autos. **These are for the
 team to do** — each one says what is wrong, why it matters, where to look, and how to check
 your fix. The numbers are still the rough priority order; item 1, the safety issue, is
 done, and the rest keep their numbers because code comments reference them by number
@@ -312,108 +311,6 @@ produces in `waitForHigh()`), so a swinging CELL cannot feed a staging estimate.
 
 ---
 
-## 12. Measure the launcher's PIDF gains — the wheel has been weighted, and the numbers are still goBILDA's
-
-**What's wrong.** The launcher's speed loop was copied from goBILDA's BIOBUZZ example and
-has never been measured on this robot: `PIDF_P = 40.0`, `PIDF_F = 12.5`, `I = D = 0`
-(`Shooter.java` lines 62-65, applied at 135-137). Since then the flywheel has had weight
-added, which changes the job: a heavier wheel dips LESS when a ball takes its energy but
-recovers SLOWER, so the response of the loop needs re-measuring against inertia that did
-not exist when the numbers were written. The symptom that started this item: `actual`
-sagging below `asked` as the battery ran down.
-
-**Update 2026-12-07: Option B is implemented.** `Shooter.setVelocity()` now adds a
-capped outer trim to the speed target: 0.25% of the asked speed every 100 ms, max
-±100 ticks/s, reset when the base speed changes or the launcher stops. The trim is
-FROZEN while the windmill is feeding, so a ball's brief dip cannot ratchet it up and
-over-speed the later shots. Telemetry shows `droop +xx`. It still needs the tired-pack
-validation below before this item is deleted.
-
-**Update 2026-12-07: feed recovery.** `ShooterControls.requestFeed` now pauses the
-windmill after a ball until the wheel is back at 98% of asked (resumes after 1.5 s if it
-cannot get there), and TeleOp starts a feed only at 90% of asked again. This stops the
-next ball being fed into a wheel that is still recovering from the last one.
-
-**FIRST, for one session, tell the two droop causes apart. Only one is tuning:**
-
-| what the telemetry shows | what it is | what fixes it |
-|---|---|---|
-| `actual` dips on ball contact and recovers slowly or softly, on a HEALTHY battery | loop bandwidth -- the gains | tune F and P below |
-| `actual` sits below `asked` only while the battery is low | NOT necessarily saturation. If pushing the power up BY HAND makes it hold -- the drivers found exactly this -- the pack still has headroom, and the missing piece is the I term (step 7). If even that cannot hold the speed, it is true saturation: fresh battery or a lower target |
-
-The calibrate OpMode's warning line ("WHEEL CANNOT REACH asked", at `actual < 0.95 x
-asked`) is the existing detector for the second case. No tuning session is valid while
-it is lit.
-
-**How to tune (one knob at a time; re-enable `5. Shooter Calibrate` for the session,
-re-disable it after):**
-
-1. **Baseline, nothing changed.** Fresh battery, wheel at a known speed, feed five balls
-   one at a time. From the "wheel ... asked ... actual" line, write down per ball: dip
-   depth and the time to return to `asked`. This table of numbers is what every change
-   is judged against.
-2. **Drag check on the added weight.** Power OFF, spin the wheel by hand, time the
-   coast-down. Inertia alone should make dips SMALLER and recoveries slower -- so if the
-   weighted wheel now dips MORE than the unweighted one did, the weight added friction
-   (bearing drag, an off-balance wheel), and that is a mechanical fix, not a gain.
-3. **F is the steady-state knob.** If `actual` parks a little below `asked` at rest on a
-   healthy battery, the P term is carrying what feed-forward should. Raise F in 10-20%
-   steps.
-4. **P is the recovery knob.** Only if per-ball recovery is slower than the feed pace
-   needs: raise P in ~50% steps, re-run the baseline, compare. Two signs of too much P:
-   overshoot/ringing at spin-up (the wheel passes its target and oscillates), and twitchy
-   `actual` between balls. Back off to the last quiet setting.
-5. **Keep D at 0, and I at 0 until step 7 says otherwise.** They are 0 deliberately;
-   adding unknowns mid-session is how tuning becomes debugging.
-6. **Write it down in the standard now set:** beside the constants go the new values,
-   the battery voltage, the flywheel weight, and the date -- the same culture the
-   calibration table adopted with its per-row voltage comments. An unlabelled number is
-   exactly the failure that low-battery calibration taught us about.
-
-Also worth writing down while the wheel is off the robot's schedule: the weighted wheel
-takes LONGER to spin up. If the autos' `SPIN_UP_MAX_WAIT_MS` windows or the feed pace
-start looking tight in the run reports, that shows up here as feeds beginning on a wheel
-that never reported READY.
-
-**How to check.** Same distance as a calibrated table row, several balls: shots must land,
-and `actual` must return to `asked` between balls. Then repeat with the tired pack: some
-sag under load is physics, but a *steady* offset below `asked` at a HEALTHY battery is a
-gain problem -- and the reverse split has to hold too, or the distinction in the table
-above was wrong and the item is not done.
-
-7. **The automatable version of the drivers' power bump: the I term.** Raising the power
-   by hand on a low battery, shot after shot, is a job for a controller, and the I term
-   is exactly that job: it raises the POWER continuously while `actual` sits below
-   `asked`, without touching the target, so the target stays the true table speed. Set
-   `PIDF_I` (0.0 today, `Shooter.java` line 63) small -- a first step is about
-   `P/1000` (0.04), then step by 3x, judged only from the baseline feeds. Pass test: on
-   the TIRED pack, `actual` must close to `asked` by itself, between balls, with no
-   driver input, and must not overshoot badly after a deep dip. If I winds up and
-   overshoots, back it off; if it cannot be made stable at all, the fallback is
-   voltage-compensated feed-forward: scale the F feed by `NOMINAL_V / getBatteryVoltage()`
-   -- the voltage readout already exists in `Shooter` -- but only with a bench
-   measurement behind it, for the same reason as the table rows.
-
-8. **Option B: do the same fix in code instead of firmware** -- the drivers' manual
-   routine is already an outer integral loop, so it can be a naive one:
-   every ~0.5 s, if `actual` has been below `asked`, add a small step (1-2% of the target)
-   to a `droopCompensation` offset and pass `asked + offset` to
-   `Shooter.setVelocity`; if `actual` climbs above `asked`, take a step back down.
-   Three rules make it safe:
-   (a) CAP the offset (e.g. +-100 ticks/s) and RESET it when the base target changes,
-   the feed ends, or the launcher disarms -- a software integrator winds up forever
-   unless we own the unwind;
-   (b) SHOW the offset separately in telemetry, next to (not inside) the asked line;
-   (c) a recorded calibration point must carry the BASE speed, never the base plus
-   offset -- otherwise battery droop bakes itself into the table, which is exactly how
-   the low-battery rows in item 9 got their error. Option A is invisible but is one
-   constant; Option B is visible, loggable in the run report, and can be gated to engage
-   only below a chosen battery voltage -- pick by which failure you would rather debug
-   at a venue.
-
-**When it is done:** delete this item in the same commit as any fix.
-
----
 
 ## Small cleanups
 
