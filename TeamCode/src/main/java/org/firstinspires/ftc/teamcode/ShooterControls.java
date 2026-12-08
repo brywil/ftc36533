@@ -216,6 +216,12 @@ public class ShooterControls {
      * slow and inconsistent -- especially with the weighted flywheel. Stop the windmill
      * when the wheel falls below 95% of asked, and resume at 98% (or after 1.5 s, so a
      * genuinely weak pack still feeds rather than stalling forever).
+     *
+     * THE GATE STAYS OPEN THROUGH THE PAUSE. The pause is a stop of the WINDMILL, not
+     * the end of shooting: a ball is usually already in the throat when it starts, and
+     * dropping the gate onto it is what jammed the feed. So the gate is held open for
+     * as long as this method is feeding or recovering -- it closes only when the feed
+     * request goes away (button released, auto feed finished) or on reverse.
      */
     public void requestFeed(boolean feed, boolean reverse) {
         double p = 0.0;
@@ -252,6 +258,13 @@ public class ShooterControls {
             recovering = false;
         }
         feedPower = p;
+
+        // HOLD THE GATE OPEN while feeding or recovering, BEFORE the feed power is sent:
+        // that order matters, because setFeed(0) during recovery would otherwise close
+        // the gate on the ball sitting in the throat. p > 0 keeps the normal forward-feed
+        // behaviour; recovering covers the pause. With neither, the gate follows setFeed
+        // again and closes (button released, or held back because the wheel is not ready).
+        shooter.holdGateOpen(recovering || p > 0.0);
         shooter.setFeed(p);
     }
 

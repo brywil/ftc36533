@@ -309,7 +309,10 @@ public class Shooter {
      *
      * The gate follows the FORWARD feed only: it opens when a shot is being fed and
      * returns to the closed limit for zero or reverse. This is the single choke point
-     * every OpMode uses, so the gate cannot be left open after the windmill stops.
+     * every OpMode uses, so the gate cannot be left open after the windmill stops --
+     * unless a caller is deliberately holding it open with {@link #holdGateOpen(boolean)},
+     * which the recovery pause between balls does so the gate does not drop onto a ball
+     * already in the throat.
      */
     public void setFeed(double power) {
         double p = clamp(power);
