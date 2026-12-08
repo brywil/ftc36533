@@ -145,14 +145,19 @@ public class Shooter {
     private double baseVelocity = 0.0;
     private double droopOffset = 0.0;
     private long lastDroopMs = 0L;
+    private long lastFeedMs = 0L;
+    private int droopLowStreak = 0;
     private boolean droopEngaged = false;
 
     private static final long DROOP_INTERVAL_MS = 100;
-    // 0.25% of asked every 100 ms (~2.5%/s) follows battery sag without slamming the cap.
+    // 0.25% of asked per confirmed step. Require the wheel to stay low across several
+    // updates so a ball's recovery dip is not mistaken for battery droop.
     private static final double DROOP_STEP_FRACTION = 0.0025;
     private static final double DROOP_MAX = 100.0;            // ticks/s
     private static final double DROOP_DEADBAND = 10.0;        // ticks/s
     private static final double DROOP_ENGAGE_FRACTION = 0.80; // only after it is near speed
+    private static final long DROOP_SETTLE_MS = 800;          // wait after a feed before adjusting
+    private static final int DROOP_CONFIRM_UPDATES = 3;       // ~300 ms of sustained low
 
     public Shooter(HardwareMap hardwareMap) {
         // The launcher is a DcMotorEx because we need setVelocity/getVelocity, which
@@ -248,6 +253,7 @@ public class Shooter {
             droopOffset = 0.0;
             droopEngaged = false;
             lastDroopMs = 0L;
+            droopLowStreak = 0;
         }
         commandedVelocity = ticksPerSecond;
         if (launcher == null) return;
@@ -255,6 +261,7 @@ public class Shooter {
         if (ticksPerSecond <= 0.0) {
             droopOffset = 0.0;
             droopEngaged = false;
+            droopLowStreak = 0;
             launcher.setVelocity(ticksPerSecond);
             return;
         }
@@ -265,16 +272,27 @@ public class Shooter {
             droopEngaged = true;
             lastDroopMs = now;
         }
-        // While the windmill is feeding, HOLD the trim learned during spin-up. A ball
-        // hitting the wheel causes a brief dip; chasing that dip ratchets the trim up
-        // and over-speeds the later shots in a burst. Resume adjusting when feed stops.
-        if (droopEngaged && !feedForward && now - lastDroopMs >= DROOP_INTERVAL_MS) {
+        // While the windmill is feeding, HOLD the trim learned during spin-up. After a
+        // feed ends, wait for the wheel to recover before touching the trim, and only
+        // raise it after the wheel has stayed low across several updates. A brief
+        // post-shot dip must not be answered with extra speed -- that is what made the
+        // next shot go high.
+        if (droopEngaged && !feedForward
+                && now - lastFeedMs >= DROOP_SETTLE_MS
+                && now - lastDroopMs >= DROOP_INTERVAL_MS) {
             if (actual < ticksPerSecond - DROOP_DEADBAND) {
-                droopOffset = Math.min(DROOP_MAX,
-                        droopOffset + ticksPerSecond * DROOP_STEP_FRACTION);
+                droopLowStreak++;
+                if (droopLowStreak >= DROOP_CONFIRM_UPDATES) {
+                    droopOffset = Math.min(DROOP_MAX,
+                            droopOffset + ticksPerSecond * DROOP_STEP_FRACTION);
+                    droopLowStreak = 0;
+                }
             } else if (actual > ticksPerSecond + DROOP_DEADBAND) {
                 droopOffset = Math.max(-DROOP_MAX,
                         droopOffset - ticksPerSecond * DROOP_STEP_FRACTION);
+                droopLowStreak = 0;
+            } else {
+                droopLowStreak = 0;
             }
             lastDroopMs = now;
         }
@@ -297,6 +315,10 @@ public class Shooter {
         double p = clamp(power);
         if (windmill != null) windmill.setPower(p);
         feedForward = p > 0.0;
+        if (feedForward) {
+            lastFeedMs = System.currentTimeMillis();
+            droopLowStreak = 0;
+        }
         applyGate();
     }
 
