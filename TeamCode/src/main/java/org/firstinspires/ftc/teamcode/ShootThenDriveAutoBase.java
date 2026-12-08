@@ -369,11 +369,14 @@ public abstract class ShootThenDriveAutoBase extends LinearOpMode {
                     num(shooter.shooter().getLauncherPower()), "", "", "", "");
             idle();
         }
-        // Release the gate hold BEFORE stopping the feed, so the gate follows setFeed()
-        // again from here on (the teleop depends on that). setFeed(0) then closes it.
-        shooter.shooter().holdGateOpen(false);
+        // Stop the windmill FIRST, then leave the gate open for GATE_CLOSE_DELAY_MS
+        // before releasing it: closing the blade the instant the feed stops pinches a
+        // ball still in the throat. Releasing afterwards hands the gate back to
+        // setFeed() (the teleop depends on that), and setFeed(0) has already closed it.
         shooter.shooter().setFeed(0.0);
         intake.stop();
+        sleep(ShooterControls.GATE_CLOSE_DELAY_MS);
+        shooter.shooter().holdGateOpen(false);
         shooter.stop();
         sleep(300);                       // let the wheel coast off before driving
 

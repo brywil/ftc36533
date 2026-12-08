@@ -167,6 +167,10 @@ public abstract class HiveHighShootDriveAutoBase extends LinearOpMode {
         if (tip != Tip.STOPPED) {
             // The wheel has been running the whole time, so there is no spin-up wait --
             // run the intake AND the indexer (windmill) together for FEED_DURATION_MS.
+            // Hold the gate open for the whole feed, and keep it open briefly after the
+            // windmill stops: shutting it at once pinches whatever ball is still in the
+            // throat, which is exactly how the feed jams.
+            shooter.shooter().holdGateOpen(true);
             shooter.shooter().setFeed(1.0);
             intake.setPower(FEED_INTAKE_POWER);
             long feedBegin = System.currentTimeMillis();
@@ -181,6 +185,8 @@ public abstract class HiveHighShootDriveAutoBase extends LinearOpMode {
             }
             shooter.shooter().setFeed(0.0);
             intake.stop();
+            sleep(ShooterControls.GATE_CLOSE_DELAY_MS);
+            shooter.shooter().holdGateOpen(false);
             fed = true;
         }
 
