@@ -156,8 +156,8 @@ public class Shooter {
     private static final double DROOP_MAX = 100.0;            // ticks/s
     private static final double DROOP_DEADBAND = 10.0;        // ticks/s
     private static final double DROOP_ENGAGE_FRACTION = 0.80; // only after it is near speed
-    private static final long DROOP_SETTLE_MS = 800;          // wait after a feed before adjusting
-    private static final int DROOP_CONFIRM_UPDATES = 3;       // ~300 ms of sustained low
+    private static final long DROOP_SETTLE_MS = 300;          // wait after a feed before adjusting
+    private static final int DROOP_CONFIRM_UPDATES = 2;       // ~200 ms of sustained low
 
     public Shooter(HardwareMap hardwareMap) {
         // The launcher is a DcMotorEx because we need setVelocity/getVelocity, which
