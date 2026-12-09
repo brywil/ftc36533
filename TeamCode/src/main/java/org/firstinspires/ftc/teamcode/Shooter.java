@@ -152,6 +152,14 @@ public class Shooter {
     private int droopLowStreak = 0;
     private boolean droopEngaged = false;
 
+    /**
+     * While true the trim does NOT learn. A feed-recovery pause deliberately lets the
+     * wheel sit below the asked speed; without this the trim reads that as battery droop,
+     * ratchets the target up, and the next ball leaves faster -- which is the opposite of
+     * what a pause between balls is for.
+     */
+    private boolean droopHold = false;
+
     private static final long DROOP_INTERVAL_MS = 100;
     // 0.25% of asked per confirmed step. Require the wheel to stay low across several
     // updates so a ball's recovery dip is not mistaken for battery droop.
@@ -280,7 +288,7 @@ public class Shooter {
         // raise it after the wheel has stayed low across several updates. A brief
         // post-shot dip must not be answered with extra speed -- that is what made the
         // next shot go high.
-        if (droopEngaged && !feedForward
+        if (droopEngaged && !feedForward && !droopHold
                 && now - lastFeedMs >= DROOP_SETTLE_MS
                 && now - lastDroopMs >= DROOP_INTERVAL_MS) {
             if (actual < ticksPerSecond - DROOP_DEADBAND) {
@@ -304,6 +312,9 @@ public class Shooter {
 
     /** The current outer droop trim, ticks/s. Base target stays getCommandedVelocity(). */
     public double getDroopOffset() { return droopOffset; }
+
+    /** Freeze the droop trim (see droopHold). Used by the feed-recovery pause. */
+    public void holdDroopTrim(boolean hold) { droopHold = hold; }
 
     public void stopLauncher() { setVelocity(0); }
 

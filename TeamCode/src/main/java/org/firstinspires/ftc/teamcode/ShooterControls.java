@@ -72,7 +72,31 @@ public class ShooterControls {
      * what makes later shots slow/inconsistent.
      */
     private static final double FEED_RECOVER_FRACTION = 0.95;
-    private static final double FEED_READY_FRACTION = 0.98;
+
+    /**
+     * The feed resumes only when the wheel is back INSIDE a band around the asked speed,
+     * not merely above a floor.
+     *
+     * WHY THE UPPER BOUND MATTERS. A ball leaves the wheel dipping, and the velocity loop
+     * then OVERSHOOTS above the asked speed before settling. Resuming on ">= 98%" alone
+     * fed the next ball during that overshoot, so shots came out long -- and worse on a
+     * full battery, which has the voltage headroom to overshoot hard. That is exactly the
+     * "it works better when the battery is low" the drivers reported. Requiring the wheel
+     * to be back within +-2% waits for the overshoot to pass.
+     *
+     * The 1.5 s cap still applies, so a pack that cannot reach the band at all feeds
+     * anyway instead of stalling.
+     */
+    private static final double FEED_READY_LOW = 0.98;
+    private static final double FEED_READY_HIGH = 1.02;
+
+    /**
+     * The wheel must also not be ABOVE this fraction of the asked speed before a feed
+     * STARTS (isFeedReady). A fresh pack overshoots on spin-up; feeding at the peak of
+     * that overshoot is the same long-shot problem as above.
+     */
+    private static final double FEED_START_MAX_FRACTION = 1.05;
+
     private static final long FEED_RECOVER_MAX_MS = 1500;
     private boolean recovering = false;
     private long recoverStartMs = 0L;
@@ -189,11 +213,20 @@ public class ShooterControls {
     /** True when the wheel is actually at speed (a measurement, not a timer). */
     public boolean isSpunUp() { return shooter.isSpunUp(); }
 
-    /** True when the wheel is fast enough to START a feed at this mode's threshold. */
+    /**
+     * True when the wheel is fast enough to START a feed at this mode's threshold, and
+     * not ABOVE the overshoot ceiling.
+     *
+     * The upper bound is deliberate: a fresh pack overshoots past the asked speed on
+     * spin-up, and a feed started at the top of that overshoot throws the ball long. A
+     * wheel still climbing is below the ceiling and passes as before.
+     */
     public boolean isFeedReady() {
-        if (shooter.getCommandedVelocity() <= 0.0) return false;
-        return shooter.getVelocity() >= Math.max(Shooter.MIN_LAUNCH_VELOCITY,
-                shooter.getCommandedVelocity() * spinUpFraction);
+        double asked = shooter.getCommandedVelocity();
+        if (asked <= 0.0) return false;
+        double actual = shooter.getVelocity();
+        return actual >= Math.max(Shooter.MIN_LAUNCH_VELOCITY, asked * spinUpFraction)
+                && actual <= asked * FEED_START_MAX_FRACTION;
     }
 
     /** 0.0 = only the clean-launch floor; 0.9 = within 10% of the asked speed. */
@@ -249,7 +282,12 @@ public class ShooterControls {
                 if (actual < asked * FEED_RECOVER_FRACTION && !recovering) {
                     recovering = true;
                     recoverStartMs = System.currentTimeMillis();
-                } else if (recovering && actual >= asked * FEED_READY_FRACTION) {
+                } else if (recovering
+                        && actual >= asked * FEED_READY_LOW
+                        && actual <= asked * FEED_READY_HIGH) {
+                    // Back INSIDE the band, not merely above the floor: a fresh pack
+                    // overshoots after a ball, and feeding during that overshoot is what
+                    // makes the shots long. See FEED_READY_HIGH.
                     recovering = false;
                 }
                 if (recovering
@@ -258,7 +296,7 @@ public class ShooterControls {
                 }
                 p = recovering ? 0.0 : forwardFeedPower;
             } else if (recovering) {
-                if (actual >= asked * FEED_READY_FRACTION
+                if ((actual >= asked * FEED_READY_LOW && actual <= asked * FEED_READY_HIGH)
                         || System.currentTimeMillis() - recoverStartMs >= FEED_RECOVER_MAX_MS) {
                     recovering = false;
                     p = isFeedReady() ? forwardFeedPower : 0.0;
@@ -280,6 +318,9 @@ public class ShooterControls {
         long now = System.currentTimeMillis();
         if (p != 0.0 || recovering) gateHoldUntilMs = now + GATE_CLOSE_DELAY_MS;
         shooter.holdGateOpen(now < gateHoldUntilMs);
+        // A recovery pause is not battery droop: freeze the trim while it runs, or it
+        // reads the deliberate dip as a weak pack and raises the target for the next ball.
+        shooter.holdDroopTrim(recovering);
         shooter.setFeed(p);
     }
 
