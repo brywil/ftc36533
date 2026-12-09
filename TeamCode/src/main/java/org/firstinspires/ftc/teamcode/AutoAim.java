@@ -115,15 +115,19 @@ public class AutoAim {
     /**
      * How long a turn survives a target that has just gone missing, in milliseconds.
      *
-     * Long enough to cover a dropped frame or two at the camera's frame rate -- and to
-     * match LimelightHiveTracker's own 200 ms staleness limit, so the two agree on what
-     * "the camera just blinked" means -- and short enough that it stays a blink
-     * tolerance rather than becoming a search. See the header.
+     * Long enough to cover a dropped frame or two at the camera's frame rate -- and kept
+     * just under LimelightHiveTracker's own staleness limit (MAX_STALENESS_MS = 120), so
+     * the two agree on what "the camera just blinked" means and a lost tag cannot keep
+     * the robot turning at a target that is already gone. See the header.
+     *
+     * Shortened 180 -> 100 ms on 2026-12-08: with the 200 ms stale-frame window as well,
+     * the robot kept aiming for ~0.38 s after the tag left the picture, which is a large
+     * slew at close range and reads to the driver as "it still aims with no tags".
      *
      * Set to 0 to have a missing target stop the turn immediately, which is what this
      * did before and what makes the motion stutter.
      */
-    public static final long COAST_MS = 180;
+    public static final long COAST_MS = 100;
 
     /**
      * Maximum number of turn direction changes allowed before giving up and

@@ -116,8 +116,13 @@ public abstract class TankTeleOpBase extends LinearOpMode {
      * and measured the jump at 0..7 deg; the window there is what stops the robot
      * steering at whichever subset happened to be detected that frame. This is that
      * window, for the same reason.
+     *
+     * SHORTENED 5 -> 3 on 2026-12-08. The loop runs much faster than the camera, so five
+     * samples of the same frame span well over 100 ms; up close, where the bearing
+     * changes fast, that lag made the robot steer at where the tag USED to be and then
+     * hunt. Three still averages the frame-to-frame step without carrying that much lag.
      */
-    private static final int AIM_SMOOTH_FRAMES = 5;
+    private static final int AIM_SMOOTH_FRAMES = 3;
 
     /**
      * Drop the window after this long with none of the cluster in view, so an angle from
@@ -348,11 +353,12 @@ public abstract class TankTeleOpBase extends LinearOpMode {
             telemetry.addData("feed", shooter.feedState());
             telemetry.addData("limelight", tracker.linkText());
             telemetry.addData("aim", aimText(aimAvailable, aimHeld, bearing, aimCommand));
-            telemetry.addData("aim cluster", "%s   %d of %d tags   frame %s   smoothed %s%s",
+            telemetry.addData("aim cluster", "%s   %d of %d tags   frame %s   smoothed %s%s%s",
                     lastAimCell == null ? "--" : lastAimCell.clusterName,
                     lastClusterMembers, HiveGeometry.CLUSTER_MEMBER_COUNT,
                     deg(lastFrameBearingDeg), deg(bearing),
-                    lastAimHigh ? "   [HIGH CELL centre]" : "");
+                    lastAimHigh ? "   [HIGH CELL centre]" : "",
+                    aimCommand.coasting ? "   COASTING (no fresh tag)" : "");
             telemetry.addData("shoot", shooting ? "FIRING (intake + feed)" : "off (hold RB)");
             telemetry.addData("gate", shooter.shooter().hasGate()
                     ? (shooter.shooter().isGateOpen() ? "OPEN (1.0)" : "CLOSED (0.75)")

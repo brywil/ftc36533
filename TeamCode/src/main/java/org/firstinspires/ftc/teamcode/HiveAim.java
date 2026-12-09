@@ -21,6 +21,19 @@ final class HiveAim {
     /** +1 if increasing tag ID appears to the right in the image; -1 if reversed. */
     private static final double DEFAULT_X_SIGN = 1.0;
 
+    /**
+     * Largest correction the single-tag offset is allowed to apply, in degrees.
+     *
+     * The correction is atan(dx / range): correct geometry, but its size grows as the
+     * robot gets close. The outer tags sit 6.5 in from the CELL centre, which is ~15 deg
+     * at 25 in and ~18 deg at 20 in. Up close that one number dominates the aim, and it
+     * is only as good as the range reading and the learned xSign -- a noisy range or a
+     * wrong sign then swings the shot by tens of degrees, which is the "aims badly close
+     * up" that was reported. Capping it keeps the correction useful where it was
+     * designed to work (one visible tag at range) and stops it taking over near the goal.
+     */
+    static final double MAX_CENTRE_CORRECTION_DEG = 10.0;
+
     private double xSign = DEFAULT_X_SIGN;
     private boolean signKnown = false;
 
@@ -56,7 +69,12 @@ final class HiveAim {
             double bearing = t.txDeg;
             if (!Double.isNaN(t.rangeIn) && t.rangeIn > 1.0 && Math.abs(dx) > 0.01) {
                 // A tag left of centre means the centre is to its right, hence subtract.
-                bearing -= Math.toDegrees(Math.atan2(dx * xSign, t.rangeIn));
+                // Clamped: close to the goal this term is large and twitchy, and it must
+                // not be allowed to dominate the aim (see MAX_CENTRE_CORRECTION_DEG).
+                double correction = Math.toDegrees(Math.atan2(dx * xSign, t.rangeIn));
+                correction = Math.max(-MAX_CENTRE_CORRECTION_DEG,
+                        Math.min(MAX_CENTRE_CORRECTION_DEG, correction));
+                bearing -= correction;
             }
             sum += bearing;
             n++;

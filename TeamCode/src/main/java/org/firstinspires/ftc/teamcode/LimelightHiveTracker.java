@@ -52,8 +52,15 @@ import java.util.Map;
  */
 public class LimelightHiveTracker {
 
-    /** Reject a result older than this; a stale frame aims at where the HIVE WAS. */
-    private static final long MAX_STALENESS_MS = 200;
+    /**
+     * Reject a result older than this; a stale frame aims at where the HIVE WAS.
+     *
+     * TIGHTENED 200 -> 120 ms on 2026-12-08. With the 180 ms aim coast on top, a lost
+     * tag kept the robot turning for ~0.38 s at a target it could no longer see, which
+     * at close range is a big slew. 120 ms is still two or three camera frames at the
+     * rates this camera runs, so a single dropped frame is not treated as a lost tag.
+     */
+    private static final long MAX_STALENESS_MS = 120;
 
     private final Limelight3A limelight;
 
