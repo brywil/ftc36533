@@ -176,8 +176,16 @@ public abstract class HiveHighShootDriveAutoBase extends LinearOpMode {
             long feedBegin = System.currentTimeMillis();
             while (opModeIsActive()
                     && System.currentTimeMillis() - feedBegin < FEED_DURATION_MS) {
+                // RE-ASSERT THE FEED EVERY LOOP. The windmill must turn for the WHOLE
+                // feed, not just at the moment the phase starts: one missed write leaves
+                // the phase pushing nothing. Re-sending the same power costs nothing and
+                // makes "it only shot one ball" one less thing it can be.
+                shooter.shooter().setFeed(1.0);
                 telemetry.addData("feeding (intake + indexer)", "%d / %d ms",
                         (int) (System.currentTimeMillis() - feedBegin), FEED_DURATION_MS);
+                telemetry.addData("  windmill", "%+.2f  gate %s",
+                        shooter.shooter().getFeedPower(),
+                        shooter.shooter().isGateOpen() ? "OPEN" : "closed");
                 telemetry.addData("  wheel", "%.0f / %.0f ticks/s",
                         shooter.getVelocity(), shooter.getCommandedVelocity());
                 telemetry.update();

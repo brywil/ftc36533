@@ -128,6 +128,9 @@ public class Shooter {
     /** Whether the last setFeed() asked for a FORWARD feed. Drives the gate when unlatched. */
     private boolean feedForward = false;
 
+    /** Windmill power last sent by setFeed(), -1..1. Telemetry only. */
+    private double feedPower = 0.0;
+
     /** Battery voltage sensor, if this hub has one. Only used to record calibration conditions. */
     private final VoltageSensor battery;
 
@@ -317,6 +320,7 @@ public class Shooter {
     public void setFeed(double power) {
         double p = clamp(power);
         if (windmill != null) windmill.setPower(p);
+        feedPower = p;
         feedForward = p > 0.0;
         if (feedForward) {
             lastFeedMs = System.currentTimeMillis();
@@ -324,6 +328,9 @@ public class Shooter {
         }
         applyGate();
     }
+
+    /** The windmill power last sent by setFeed(), -1..1. For telemetry. */
+    public double getFeedPower() { return feedPower; }
 
     /**
      * Hold the gate OPEN (or let go of it again) independently of setFeed().
