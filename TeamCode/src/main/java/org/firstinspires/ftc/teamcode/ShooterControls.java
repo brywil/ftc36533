@@ -102,15 +102,13 @@ public class ShooterControls {
     private long recoverStartMs = 0L;
 
     /**
-     * How long the gate stays open after the feed stops moving. Closing it the instant
-     * the windmill stops drops the blade onto whatever ball is halfway through the
-     * throat, and that is the jam. Half a second is enough for a fed ball to leave and
-     * for a paused one to stop moving; after that the gate closes as usual.
+     * How long the AUTOS leave the gate open after their feed phase ends, so the blade
+     * does not close onto a ball still halfway through the throat.
+     *
+     * The TELEOP does not use this: a driver releasing the shoot button expects the gate
+     * shut immediately, and a delay there reads as the robot still being "on".
      */
     public static final long GATE_CLOSE_DELAY_MS = 500;
-
-    /** The gate stays held open until this time (ms, System.currentTimeMillis). */
-    private long gateHoldUntilMs = 0L;
 
     /**
      * Trim added to the table's AUTO speed, ticks/s. Lets the driver walk the speed up
@@ -264,9 +262,8 @@ public class ShooterControls {
      * THE GATE STAYS OPEN THROUGH THE PAUSE. The pause is a stop of the WINDMILL, not
      * the end of shooting: a ball is usually already in the throat when it starts, and
      * dropping the gate onto it is what jammed the feed. So the gate is held open while
-     * the feed is moving in either direction and for {@link #GATE_CLOSE_DELAY_MS} after
-     * it stops -- including on reverse, because closing onto a ball during a jam-clear
-     * is the same mistake. Only then does it close.
+     * the feed is requested (moving forward, paused for recovery, or reversing) and it
+     * closes the moment the request goes away -- see the hold below.
      */
     public void requestFeed(boolean feed, boolean reverse) {
         double p = 0.0;
@@ -309,15 +306,12 @@ public class ShooterControls {
         }
         feedPower = p;
 
-        // HOLD THE GATE OPEN while the feed is moving -- forward, reverse, or paused for
-        // recovery -- and for GATE_CLOSE_DELAY_MS after it stops. Closing the instant the
-        // windmill stops is what drops the blade onto a ball still halfway through the
-        // throat, and that is the jam: it happens when a recovery pause starts, when a
-        // feed ends, and when reverse is used to clear a jam. The hold is set BEFORE
-        // setFeed() so the gate never closes for one loop and reopens.
-        long now = System.currentTimeMillis();
-        if (p != 0.0 || recovering) gateHoldUntilMs = now + GATE_CLOSE_DELAY_MS;
-        shooter.holdGateOpen(now < gateHoldUntilMs);
+        // CLOSE AS SOON AS THE BUTTON IS RELEASED. The gate is held open only while a feed
+        // is being REQUESTED: through the windmill's run, through a recovery pause (the
+        // windmill is off but we are still shooting), and while reverse is held. The
+        // moment the request goes away the gate closes, with no tail.
+        boolean hold = (feed && (p != 0.0 || recovering)) || reverse;
+        shooter.holdGateOpen(hold);
         // A recovery pause is not battery droop: freeze the trim while it runs, or it
         // reads the deliberate dip as a weak pack and raises the target for the next ball.
         shooter.holdDroopTrim(recovering);
@@ -328,7 +322,6 @@ public class ShooterControls {
 
     /** Everything off. Call when the OpMode ends. */
     public void stop() {
-        gateHoldUntilMs = 0L;
         shooter.stop();
     }
 
