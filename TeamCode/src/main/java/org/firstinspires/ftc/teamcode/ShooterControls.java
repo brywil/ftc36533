@@ -74,28 +74,36 @@ public class ShooterControls {
     private static final double FEED_RECOVER_FRACTION = 0.95;
 
     /**
-     * The feed resumes only when the wheel is back INSIDE a band around the asked speed,
-     * not merely above a floor.
+     * The feed resumes only when the wheel is back near the asked speed, and not before
+     * FEED_RECOVER_MIN_MS has passed.
      *
-     * WHY THE UPPER BOUND MATTERS. A ball leaves the wheel dipping, and the velocity loop
+     * WHY AN UPPER BOUND AT ALL. A ball leaves the wheel dipping, and the velocity loop
      * then OVERSHOOTS above the asked speed before settling. Resuming on ">= 98%" alone
      * fed the next ball during that overshoot, so shots came out long -- and worse on a
-     * full battery, which has the voltage headroom to overshoot hard. That is exactly the
-     * "it works better when the battery is low" the drivers reported. Requiring the wheel
-     * to be back within +-2% waits for the overshoot to pass.
+     * full battery, which has the voltage headroom to overshoot hard.
      *
-     * The 1.5 s cap still applies, so a pack that cannot reach the band at all feeds
-     * anyway instead of stalling.
+     * WHY IT IS NOW 1.06, NOT 1.02. At +-2% the wheel spends real time just OUTSIDE the
+     * band (a heavier flywheel does not settle to within 2% of an arbitrary target), so
+     * the feed toggles on and off at the loop rate -- the "starts, stops, very jittery"
+     * the drivers saw. +6% still rejects the overshoot peak but is not a trap.
+     *
+     * WHY A MINIMUM PAUSE. Even with a wide band, a wheel sitting on the 95% line and
+     * reading noise around it would chatter. FEED_RECOVER_MIN_MS makes every pause at
+     * least long enough for the servo to be visibly on or off instead of buzzing.
      */
     private static final double FEED_READY_LOW = 0.98;
-    private static final double FEED_READY_HIGH = 1.02;
+    private static final double FEED_READY_HIGH = 1.06;
+
+    /** Shortest recovery pause, ms. Below this the windmill never gets going again. */
+    private static final long FEED_RECOVER_MIN_MS = 150;
 
     /**
      * The wheel must also not be ABOVE this fraction of the asked speed before a feed
      * STARTS (isFeedReady). A fresh pack overshoots on spin-up; feeding at the peak of
-     * that overshoot is the same long-shot problem as above.
+     * that overshoot is the same long-shot problem as above. 10% is a wild overshoot,
+     * not the normal ring of the loop.
      */
-    private static final double FEED_START_MAX_FRACTION = 1.05;
+    private static final double FEED_START_MAX_FRACTION = 1.10;
 
     private static final long FEED_RECOVER_MAX_MS = 1500;
     private boolean recovering = false;
@@ -289,19 +297,20 @@ public class ShooterControls {
             boolean running = feedPower > 0;
 
             if (running) {
+                long now = System.currentTimeMillis();
                 if (actual < asked * FEED_RECOVER_FRACTION && !recovering) {
                     recovering = true;
-                    recoverStartMs = System.currentTimeMillis();
+                    recoverStartMs = now;
                 } else if (recovering
+                        && now - recoverStartMs >= FEED_RECOVER_MIN_MS
                         && actual >= asked * FEED_READY_LOW
                         && actual <= asked * FEED_READY_HIGH) {
-                    // Back INSIDE the band, not merely above the floor: a fresh pack
-                    // overshoots after a ball, and feeding during that overshoot is what
-                    // makes the shots long. See FEED_READY_HIGH.
+                    // Back near the asked speed, over the minimum pause. The pause is
+                    // never shorter than FEED_RECOVER_MIN_MS, so the windmill cannot
+                    // chatter on and off at the loop rate.
                     recovering = false;
                 }
-                if (recovering
-                        && System.currentTimeMillis() - recoverStartMs >= FEED_RECOVER_MAX_MS) {
+                if (recovering && now - recoverStartMs >= FEED_RECOVER_MAX_MS) {
                     recovering = false;
                 }
                 p = recovering ? 0.0 : forwardFeedPower;
@@ -331,9 +340,6 @@ public class ShooterControls {
             gateHoldUntilMs = now + TELEOP_GATE_CLOSE_DELAY_MS;
         }
         shooter.holdGateOpen(now < gateHoldUntilMs);
-        // A recovery pause is not battery droop: freeze the trim while it runs, or it
-        // reads the deliberate dip as a weak pack and raises the target for the next ball.
-        shooter.holdDroopTrim(recovering);
         shooter.setFeed(p);
     }
 
