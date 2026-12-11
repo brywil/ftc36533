@@ -103,14 +103,25 @@ public class ShooterControls {
 
     /**
      * How long the AUTOS leave the gate open after their feed phase ends, so the blade
-     * does not close onto a ball still halfway through the throat. Short on purpose
-     * (150 ms): long enough for a moving ball to clear the blade, short enough that the
-     * gate is visibly shut as soon as the feed is over.
+     * does not close onto a ball still halfway through the throat. The autos have no
+     * driver watching the blade, so they keep the full delay.
      *
-     * The TELEOP does not use this at all: the gate closes the moment the shoot button
-     * is released (see requestFeed).
+     * The TELEOP uses {@link #TELEOP_GATE_CLOSE_DELAY_MS} instead: much shorter, because
+     * the driver is watching and a long tail feels like the gate is lagging.
      */
-    public static final long GATE_CLOSE_DELAY_MS = 150;
+    public static final long GATE_CLOSE_DELAY_MS = 500;
+
+    /**
+     * Teleop tail after the shoot button is released, in ms.
+     *
+     * 100 ms, not 0: an instant close can catch a ball that is still clearing the throat
+     * and jam it, which is the problem this delay was introduced for. 100 ms is short
+     * enough that the gate still reads as following the button.
+     */
+    private static final long TELEOP_GATE_CLOSE_DELAY_MS = 100;
+
+    /** The gate stays held open until this time (ms, System.currentTimeMillis). */
+    private long gateHoldUntilMs = 0L;
 
     /**
      * Trim added to the table's AUTO speed, ticks/s. Lets the driver walk the speed up
@@ -308,12 +319,18 @@ public class ShooterControls {
         }
         feedPower = p;
 
-        // CLOSE AS SOON AS THE BUTTON IS RELEASED. The gate is held open only while a feed
-        // is being REQUESTED: through the windmill's run, through a recovery pause (the
-        // windmill is off but we are still shooting), and while reverse is held. The
-        // moment the request goes away the gate closes, with no tail.
-        boolean hold = (feed && (p != 0.0 || recovering)) || reverse;
-        shooter.holdGateOpen(hold);
+        // SHORT TAIL, NOT NONE. The gate is held open while a feed is REQUESTED -- through
+        // the windmill's run, through a recovery pause (the windmill is off but we are
+        // still shooting), and while reverse is held -- and for
+        // TELEOP_GATE_CLOSE_DELAY_MS after the request goes away. 100 ms is long enough
+        // that the blade does not come down on a ball still clearing the throat, and
+        // short enough that the gate follows the button. The deadline is set BEFORE
+        // setFeed() so the gate never closes for one loop and reopens.
+        long now = System.currentTimeMillis();
+        if ((feed && (p != 0.0 || recovering)) || reverse) {
+            gateHoldUntilMs = now + TELEOP_GATE_CLOSE_DELAY_MS;
+        }
+        shooter.holdGateOpen(now < gateHoldUntilMs);
         // A recovery pause is not battery droop: freeze the trim while it runs, or it
         // reads the deliberate dip as a weak pack and raises the target for the next ball.
         shooter.holdDroopTrim(recovering);
@@ -324,6 +341,7 @@ public class ShooterControls {
 
     /** Everything off. Call when the OpMode ends. */
     public void stop() {
+        gateHoldUntilMs = 0L;
         shooter.stop();
     }
 
