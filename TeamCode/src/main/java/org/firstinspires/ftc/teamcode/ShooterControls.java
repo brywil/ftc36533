@@ -103,12 +103,14 @@ public class ShooterControls {
 
     /**
      * How long the AUTOS leave the gate open after their feed phase ends, so the blade
-     * does not close onto a ball still halfway through the throat.
+     * does not close onto a ball still halfway through the throat. Short on purpose
+     * (150 ms): long enough for a moving ball to clear the blade, short enough that the
+     * gate is visibly shut as soon as the feed is over.
      *
-     * The TELEOP does not use this: a driver releasing the shoot button expects the gate
-     * shut immediately, and a delay there reads as the robot still being "on".
+     * The TELEOP does not use this at all: the gate closes the moment the shoot button
+     * is released (see requestFeed).
      */
-    public static final long GATE_CLOSE_DELAY_MS = 500;
+    public static final long GATE_CLOSE_DELAY_MS = 150;
 
     /**
      * Trim added to the table's AUTO speed, ticks/s. Lets the driver walk the speed up
